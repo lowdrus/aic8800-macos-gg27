@@ -196,6 +196,15 @@ void AicLoader::eject()
         LDLOG("device ignored eject");
 }
 
+static bool containsAt(const char *s, const char *k)
+{
+    const size_t kl = strlen(k);
+    for (size_t i = 0; i < 64 && s[i]; i++)
+        if (strncmp(s + i, k, kl) == 0)
+            return true;
+    return false;
+}
+
 // Product strings seen on AIC8800D80 clones that start as 1111:1111 (shenmintao/aic8800d80 aic.rules,
 // olamellberg/AIC8800D80 README).
 bool AicLoader::isPandoraProduct(IOUSBHostDevice *dev)
@@ -209,7 +218,7 @@ bool AicLoader::isPandoraProduct(IOUSBHostDevice *dev)
     const char *s = name->getCStringNoCopy();
     LDLOG("1111:1111 product \"%s\"", s);
     for (const char *k : known)
-        if (strncmp(s, k, strlen(k)) == 0 || strnstr(s, k, 64))
+        if (containsAt(s, k))
             return true;
     return false;
 }
