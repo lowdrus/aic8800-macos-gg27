@@ -42,8 +42,9 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:aic8800-ugreen-eject:idProduct' "$plist")" = 22308
           test "$(/usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:aic8800-pandora-eject:idVendor' "$plist")" = 4369
           test "$(/usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:aic8800-a69c-8d81:idProduct' "$plist")" = 36225
-          strings dist/AirportItlwm.kext/Contents/MacOS/AirportItlwm | grep -q "vendor eject (F3/F2)"
-          strings dist/AirportItlwm.kext/Contents/MacOS/AirportItlwm | grep -q "same firmware, continuing"
+          strings dist/AirportItlwm.kext/Contents/MacOS/AirportItlwm > "$RUNNER_TEMP/strings.txt"
+          grep -q "vendor eject (F3/F2)" "$RUNNER_TEMP/strings.txt"
+          grep -q "same firmware, continuing" "$RUNNER_TEMP/strings.txt"
           lipo dist/AirportItlwm.kext/Contents/MacOS/AirportItlwm -verify_arch x86_64
           ditto -c -k --keepParent dist/AirportItlwm.kext dist/AIC8800-GG27-x86_64.zip
           shasum -a 256 dist/AIC8800-GG27-x86_64.zip > dist/SHA256SUMS
