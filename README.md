@@ -1,32 +1,21 @@
-# AIC8800D80 Wi-Fi for macOS Tahoe
+# AIC8800D80 Wi-Fi + Bluetooth for macOS 27 Golden Gate (HAO)
 
-An experimental native Wi-Fi driver for the AICSemi AIC8800D80 USB dongle
-(Wi-Fi 6) on macOS Tahoe 26.x, Intel x86_64.
+Driver for the AICSemi AIC8800D80 USB dongle ("Driver Free WiFi 6 BT+AX900", `1111:1111` → `a69c:8d80` → `a69c:8d81`)
+on **macOS 27.2.1 Golden Gate (26B131) installed on an Intel PC through [HAO](https://github.com/lythka/hao-patcher)**.
 
-The driver is `AirportItlwm.kext`: the AirportItlwm-Tahoe base
-(OpenIntelWireless itlwm, Tahoe port by Youtubefan01/laobamac) plus an AIC8800
-USB backend. It brings the dongle up from cold, shows it in the Wi-Fi menu,
-scans, joins WPA2-PSK networks and passes traffic.
+Why "Tahoe" still appears in the code: macOS 27 has no Intel Wi-Fi stack of its own. HAO runs the Darwin 27 kernel
+with the **Intel kernel extensions, IO80211Family and airportd taken from macOS 26 Tahoe**. This driver plugs into that
+Tahoe Wi-Fi stack, so it is built from the AirportItlwm-**Tahoe** base, and the Xcode target is still called
+`AirportItlwm-Tahoe`. The target system is Golden Gate.
 
-**Status: experimental.** One chip revision (D80 U02) is supported, on Tahoe
-only. Expect kernel panics; read the limits before installing.
+Based on [kraveyard/AIC8800-macOS](https://github.com/kraveyard/AIC8800-macOS) v0.1.0 and its PR #2, with:
+Pandora `1111:1111` mode switch, the `a69c:8d81` personality, chip revisions U02/U03, `MaxKernel 26.99.99`, and a
+BlueToolFixup patch for the macOS 27 `bluetoothd` (folder `bluetooth/`).
 
-* [User guide: what works, installing, limits, troubleshooting](docs/README.md)
-* [Protocol notes: USB framing, firmware upload, scan/connect/key/data](docs/PROTOCOL.md)
+**Status: experimental, not tested on hardware yet.** Expect kernel panics; keep a spare EFI.
+See [OPENCORE-GG27.md](OPENCORE-GG27.md) for OpenCore entries, boot-args and NVRAM.
 
-## Changes in version2
-
-- Added USB matching for the UGREEN AIC8800D80 adapter, including driver-disk
-  eject (`a69c:5724`) and the Wi-Fi interface after firmware loads (`368b:8d88`).
-- Fixed a recurring disconnect after roughly one minute by keeping beacon
-  updates flowing to macOS while connected.
-- Added passive background scanning while connected. The driver reports
-  nearby access points to macOS without dropping the current association.
-  This restored current-location lookup in Weather on a physical AIC8800D80
-  setup running macOS Tahoe 26.7.3.
-- Fixed automatic joining of saved hidden Wi-Fi networks by handling Tahoe's
-  extended scan requests. Verified after reboot on a UGREEN AX900 running
-  macOS Tahoe 26.7.3.
+* [Original user guide](docs/README.md) · [Protocol notes](docs/PROTOCOL.md)
 
 ## Build
 
