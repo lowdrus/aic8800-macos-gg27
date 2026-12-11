@@ -12,6 +12,16 @@ Based on [kraveyard/AIC8800-macOS](https://github.com/kraveyard/AIC8800-macOS) v
 Pandora `1111:1111` mode switch, the `a69c:8d81` personality, chip revisions U02/U03, `MaxKernel 26.99.99`, and a
 BlueToolFixup patch for the macOS 27 `bluetoothd` (folder `bluetooth/`).
 
+## Target hardware
+
+<p align="center">
+  <img src="docs/img/dongle-aic8800d80-ax900.png" alt="AIC8800D80 USB dongle, label Driver Free WiFi 6 BT+AX900" width="480">
+</p>
+
+"Driver Free WiFi 6 BT+AX900" USB dongle (AICSemi AIC8800D80): Wi-Fi 6 + Bluetooth, USB 2.0.
+Starts as a virtual CD `1111:1111`, then bootloader `a69c:8d80`, then `a69c:8d81` (Bluetooth HCI on interfaces 0/1,
+Wi-Fi on interface 2). Host: ASUS Z97M-PLUS/BR, i7-4770, macOS 27.2.1 (26B131) via HAO.
+
 **Status: experimental, not tested on hardware yet.** Expect kernel panics; keep a spare EFI.
 See [OPENCORE-GG27.md](OPENCORE-GG27.md) for OpenCore entries, boot-args and NVRAM.
 
