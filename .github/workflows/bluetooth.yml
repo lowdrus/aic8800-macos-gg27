@@ -1,0 +1,53 @@
+name: Build BlueToolFixup (AIC8800, macOS 27)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bluetooth/**', '.github/workflows/bluetooth.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/BrcmPatchRAM
+          ref: eea28464a08d92789e1d7d691a259b9f1816d489
+          path: BrcmPatchRAM
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          path: BrcmPatchRAM/MacKernelSDK
+      - name: Apply AIC8800 patch
+        run: |
+          cd BrcmPatchRAM
+          git apply --verbose ../bluetooth/BlueToolFixup-aic8800-gg27.patch
+      - name: Bootstrap and build
+        working-directory: BrcmPatchRAM
+        env:
+          PROJECT_TYPE: KEXT
+          JOB_TYPE: BUILD
+        run: |
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/master/ci-bootstrap.sh) && eval "$src" || exit 1
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh) && eval "$src" || exit 1
+          xcodebuild -jobs 1 -target Package -configuration Release
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp BrcmPatchRAM/build/*/Release/*.zip dist/ 2>/dev/null || find BrcmPatchRAM/build -name '*.zip' -exec cp {} dist/ \;
+          plutil -lint bluetooth/AIC8800BTInjector.kext/Contents/Info.plist
+          ditto -c -k --keepParent bluetooth/AIC8800BTInjector.kext dist/AIC8800BTInjector.zip
+          ls -la dist
+          shasum -a 256 dist/*.zip > dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIC8800-Bluetooth-GG27
+          path: dist/
+          if-no-files-found: error

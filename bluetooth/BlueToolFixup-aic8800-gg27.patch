@@ -1,0 +1,69 @@
+diff --git a/BrcmPatchRAM/BlueToolFixup.cpp b/BrcmPatchRAM/BlueToolFixup.cpp
+index 9ec46cf..42201d2 100644
+--- a/BrcmPatchRAM/BlueToolFixup.cpp
++++ b/BrcmPatchRAM/BlueToolFixup.cpp
+@@ -224,6 +224,29 @@ static const uint8_t kFastConnectA2DPGateMask12_0[] =
+     0xFF, 0xFF, 0xFF
+ };
+ 
++// ---- AIC8800 (and other non-Broadcom USB HCI) workarounds, boot-arg -btlfxaic ----
++// Ported from yokitea/aic8800-macos scripts/bluetoolfixup_aic8800.patch (Sequoia) and checked against the
++// x86_64 slice of macOS 27.2 (26B131) bluetoothd, SOURCE_VERSION 2701.7.2.
++// HCI command control transfers use bmRequestType 0x21 (class|interface); the Bluetooth spec and the AIC8800
++// expect 0x20 (class|device). The AIC8800 stalls 0x21 and HCI_Reset times out.
++static const uint8_t kHCIbmRequestTypeOriginal[] = {0xC6, 0x06, 0x21, 0x41, 0x0F, 0xB7, 0x46, 0x18, 0x66, 0x89, 0x46, 0x06};
++static const uint8_t kHCIbmRequestTypePatched[]  = {0xC6, 0x06, 0x20, 0x41, 0x0F, 0xB7, 0x46, 0x18, 0x66, 0x89, 0x46, 0x06};
++// bluetoothExternalDongleFailed lock-out: always try the external dongle.
++static const uint8_t kSkipExternalFailedCheckOriginal[] = {0x80, 0x38, 0x01, 0x0F, 0x95, 0xC3, 0xEB, 0x2C};
++static const uint8_t kSkipExternalFailedCheckPatched[]  = {0x80, 0x38, 0x01, 0xB3, 0x01, 0x90, 0xEB, 0x2C};
++// LE_Read_Buffer_Size_V2 is used when the controller advertises LE CIS; the AIC8800 does not support the V2
++// command, so always take the V1 path. Sequoia offsets (0x49/0x27) and macOS 27.2 offsets (0x6D/0x29).
++static const uint8_t kLEBufferSizeV1FallbackOriginal[] = {0x41, 0x80, 0x7E, 0x49, 0x01, 0x75, 0x15, 0x41, 0x80, 0x7E, 0x27, 0x10, 0x73, 0x1E};
++static const uint8_t kLEBufferSizeV1FallbackPatched[]  = {0x41, 0x80, 0x7E, 0x49, 0x01, 0x75, 0x15, 0x41, 0x80, 0x7E, 0x27, 0x10, 0x90, 0x90};
++static const uint8_t kLEBufferSizeV1FallbackOriginal27[] = {0x41, 0x80, 0x7E, 0x6D, 0x01, 0x75, 0x15, 0x41, 0x80, 0x7E, 0x29, 0x10, 0x73, 0x1E};
++static const uint8_t kLEBufferSizeV1FallbackPatched27[]  = {0x41, 0x80, 0x7E, 0x6D, 0x01, 0x75, 0x15, 0x41, 0x80, 0x7E, 0x29, 0x10, 0x90, 0x90};
++// LE_InitMultipleAdvertising failure: fall back to single advertising instead of failing the power-on.
++static const uint8_t kLEInitMultiAdvFallbackOriginal[] = {0x85, 0xC0, 0x0F, 0x84, 0xD2, 0x00, 0x00, 0x00, 0x89, 0xC3};
++static const uint8_t kLEInitMultiAdvFallbackPatched[]  = {0x85, 0xC0, 0x0F, 0x84, 0xD2, 0x00, 0x00, 0x00, 0xEB, 0x53};
++
++static bool shouldPatchAIC = false;
++static bool shouldPatchAICAdv = false;
++
+ static bool shouldPatchBoardId = false;
+ static bool shouldPatchAddress = false;
+ static bool shouldPatchNvramCheck = false;
+@@ -317,6 +340,15 @@ static void patched_cs_validate_page(vnode_t vp, memory_object_t pager, memory_o
+                 searchAndPatch(data, PAGE_SIZE, path, boardIdsWithUSBBluetooth[0], kBoardIdSize, BaseDeviceInfo::get().boardIdentifier, kBoardIdSize);
+             if (shouldPatchAddress)
+                 searchAndPatchWithMask(data, PAGE_SIZE, path, kSkipAddressCheckOriginal, kSkipAddressCheckMask, kSkipAddressCheckPatched, kSkipAddressCheckMask);
++            if (shouldPatchAIC) {
++                searchAndPatch(data, PAGE_SIZE, path, kHCIbmRequestTypeOriginal, kHCIbmRequestTypePatched);
++                searchAndPatch(data, PAGE_SIZE, path, kSkipExternalFailedCheckOriginal, kSkipExternalFailedCheckPatched);
++                searchAndPatch(data, PAGE_SIZE, path, kLEBufferSizeV1FallbackOriginal, kLEBufferSizeV1FallbackPatched);
++                searchAndPatch(data, PAGE_SIZE, path, kLEBufferSizeV1FallbackOriginal27, kLEBufferSizeV1FallbackPatched27);
++            }
++            // The jump target was only verified on Sequoia: separate opt-in until checked on macOS 27.
++            if (shouldPatchAICAdv)
++                searchAndPatch(data, PAGE_SIZE, path, kLEInitMultiAdvFallbackOriginal, kLEInitMultiAdvFallbackPatched);
+             if (shouldPatchA2DPCheck) {
+                 bool patched = false;
+                 
+@@ -366,6 +398,10 @@ static void pluginStart() {
+         if (getKernelVersion() <= KernelVersion::Sonoma)
+             shouldPatchNvramCheck = checkKernelArgument("-btlfxnvramcheck");
+         shouldPatchA2DPCheck = checkKernelArgument("-btlfxa2dpcheck");
++        shouldPatchAIC = checkKernelArgument("-btlfxaic");
++        shouldPatchAICAdv = checkKernelArgument("-btlfxaicadv");
++        if (shouldPatchAIC)
++            SYSLOG(MODULE_SHORT, "[aic] AIC8800 HCI workarounds enabled");
+         if (shouldPatchA2DPCheck)
+             SYSLOG(MODULE_SHORT, "[a2dpcheck] bluetoothd Read Clock workaround enabled (fast-connect A2DP bypass)");
+         KernelPatcher::RouteRequest csRoute = KernelPatcher::RouteRequest("_cs_validate_page", patched_cs_validate_page, orig_cs_validate);
+@@ -397,6 +433,6 @@ PluginConfiguration ADDPR(config) {
+     bootargBeta,
+     arrsize(bootargBeta),
+     KernelVersion::Monterey,
+-    KernelVersion::Tahoe,
++    static_cast<KernelVersion>(26), // macOS 27 (Golden Gate) via HAO, Darwin 26
+     pluginStart
+ };
