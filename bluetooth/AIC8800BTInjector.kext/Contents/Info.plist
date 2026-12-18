@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleGetInfoString</key>
-	<string>0.3.0 (a69c:8d81 added), based on yokitea/aic8800-macos 0.2.0, BSD-3-Clause</string>
+	<string>0.3.1 (GG27 internal controller name candidate), based on yokitea/aic8800-macos 0.2.0, BSD-3-Clause</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.lowdrus.driver.AIC8800BTInjector</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -15,11 +15,11 @@
 	<key>CFBundlePackageType</key>
 	<string>KEXT</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2.0</string>
+	<string>0.3.1</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>0.2.0</string>
+	<string>0.3.1</string>
 	<key>IOKitPersonalities</key>
 	<dict>
 		<key>AIC8800 Bluetooth Interface 0</key>
@@ -131,11 +131,11 @@
 			<key>IOProviderMergeProperties</key>
 			<dict>
 				<key>USB Product Name</key>
-				<string>AIC8800 Bluetooth</string>
+				<string>Bluetooth USB Host Controller</string>
 				<key>USB Vendor Name</key>
 				<string>AICSemi</string>
 				<key>kUSBProductString</key>
-				<string>AIC8800 Bluetooth</string>
+				<string>Bluetooth USB Host Controller</string>
 				<key>kUSBVendorString</key>
 				<string>AICSemi</string>
 			</dict>
@@ -157,11 +157,11 @@
 			<key>IOProviderMergeProperties</key>
 			<dict>
 				<key>USB Product Name</key>
-				<string>AIC8800 Bluetooth</string>
+				<string>Bluetooth USB Host Controller</string>
 				<key>USB Vendor Name</key>
 				<string>AICSemi</string>
 				<key>kUSBProductString</key>
-				<string>AIC8800 Bluetooth</string>
+				<string>Bluetooth USB Host Controller</string>
 				<key>kUSBVendorString</key>
 				<string>AICSemi</string>
 			</dict>
