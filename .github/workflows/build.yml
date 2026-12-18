@@ -133,20 +133,27 @@ jobs:
           curl -fL --retry 3 -o HeliPort.dmg \
             https://github.com/OpenIntelWireless/HeliPort/releases/download/v1.5.0/HeliPort.dmg
           shasum -a 256 HeliPort.dmg
-          hdiutil imageinfo HeliPort.dmg | head -20 || true
+          # The HeliPort .dmg carries a license agreement (LPic/SLA resource), so a plain
+          # non-interactive attach fails. Converting it first drops the agreement.
+          trap 'echo "::error::HeliPort step failed at line $LINENO (exit $?)"' ERR
+          hdiutil convert HeliPort.dmg -format UDRW -o "$RUNNER_TEMP/heliport-rw.dmg" \
+            || echo "::warning::hdiutil convert failed"
           mnt="$RUNNER_TEMP/heliport-mnt"
           mkdir -p "$mnt"
           app=""
-          if yes | hdiutil attach -noverify -nobrowse -readonly -mountpoint "$mnt" HeliPort.dmg; then
+          img="$RUNNER_TEMP/heliport-rw.dmg"
+          [ -f "$img" ] || img=HeliPort.dmg
+          if hdiutil attach -noverify -nobrowse -readonly -mountpoint "$mnt" "$img" < /dev/null; then
             ls -la "$mnt"
-            app=$(find "$mnt" -maxdepth 2 -name '*.app' -type d | head -1)
+            app=$(find "$mnt" -maxdepth 2 -name '*.app' -type d 2>/dev/null | head -1 || true)
           else
-            echo "hdiutil attach failed, extracting with 7z"
+            echo "::warning::hdiutil attach failed, extracting with 7z"
             command -v 7z >/dev/null || brew install p7zip
-            7z x -y -o"$RUNNER_TEMP/heliport-x" HeliPort.dmg >/dev/null
-            app=$(find "$RUNNER_TEMP/heliport-x" -maxdepth 3 -name 'HeliPort.app' -type d | head -1)
+            7z x -y -o"$RUNNER_TEMP/heliport-x" HeliPort.dmg > "$RUNNER_TEMP/7z.log" 2>&1 \
+              || echo "::warning::7z: $(tail -5 "$RUNNER_TEMP/7z.log" | tr '\n' ' ')"
+            app=$(find "$RUNNER_TEMP/heliport-x" -maxdepth 4 -name 'HeliPort.app' -type d 2>/dev/null | head -1 || true)
           fi
-          echo "app: $app"
+          echo "::notice::HeliPort app: ${app:-not found}"
           test -n "$app" && test -x "$app/Contents/MacOS/HeliPort"
           ditto -c -k --sequesterRsrc --keepParent "$app" out/HeliPort-1.5.0.zip
           hdiutil detach "$mnt" 2>/dev/null || true
