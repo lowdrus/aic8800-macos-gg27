@@ -34,6 +34,9 @@ OSDefineMetaClassAndStructors(ItlAic, ItlHalService)
 
 #define AICLOG(fmt, ...) IOLog("AIC8800: " fmt "\n", ##__VA_ARGS__)
 
+// DIAG: counters for debugging empty scans on real hardware
+static uint32_t gDiagMsgs, gDiagScans, gDiagResIn, gDiagResOk, gDiagResDropBg, gDiagResDropLen;
+
 // endpoints (interface 2, descriptor order)
 static const uint8_t kEpDataOut = 0x01, kEpDataIn = 0x81, kEpCmdOut = 0x02, kEpCmdIn = 0x82;
 static const uint32_t kCmdBufSize = 4096;
@@ -759,7 +762,11 @@ int ItlAic::startScan(bool background, uint8_t firstSSID)
     req[366] = fVifIdx;
     req[367] = (uint8_t)n;
     req[368] = nssid;
+    gDiagResIn = gDiagResOk = gDiagResDropBg = gDiagResDropLen = 0;
     int err = sendMsg(SCANU_START_REQ, req, sizeof(req), SCANU_START_CFM_ADDTIONAL, nullptr, 0, 1000);
+    if (gDiagScans++ < 30)
+        AICLOG("DIAG scan req #%u: bg %d directed %d nssid %u chans %u vif %u err %d state %d",
+               gDiagScans, background, directed, nssid, n, fVifIdx, err, ic->ic_state);
     fScanning = err == 0;
     fBackgroundScan = background && fScanning;
     fDirectedScanGeneration = directed && fScanning ? ic->ic_wcl_scan_generation : 0;
@@ -1143,6 +1150,24 @@ void ItlAic::onDisconnectInd(const uint8_t *p, uint32_t plen)
 void ItlAic::handleMsg(uint16_t id, const uint8_t *p, uint32_t plen)
 {
     struct ieee80211com *ic = &com.sc_ic;
+    if (gDiagMsgs++ < 80)
+        AICLOG("DIAG msg id 0x%04x len %u", id, plen);
+    if (id == SCANU_RESULT_IND) {
+        gDiagResIn++;
+        if (gDiagResIn <= 3 && plen >= 12 + 22)
+            AICLOG("DIAG scan result: flen %u fc %02x freq %u band %u rssi %d bss %s",
+                   rd16(p), p[2], rd16(p + 4), p[6], (int8_t)p[9], ether_sprintf((uint8_t *)p + 12 + 16));
+        if (fBackgroundScan && (!(ic->ic_flags & IEEE80211_F_BGSCAN) || !ic->ic_wcl_scan_requested))
+            gDiagResDropBg++;
+        else if (plen < 12 || 12u + rd16(p) > plen || rd16(p) < 36)
+            gDiagResDropLen++;
+        else
+            gDiagResOk++;
+    } else if (id == SCANU_START_CFM && gDiagScans <= 30) {
+        AICLOG("DIAG scan cfm: fw status %u fw results %u | got %u ok %u dropBg %u dropLen %u | scanning %d state %d running %d",
+               plen >= 2 ? p[1] : 0, plen >= 3 ? p[2] : 0, gDiagResIn, gDiagResOk, gDiagResDropBg,
+               gDiagResDropLen, fScanning, ic->ic_state, (ic->ic_if.if_flags & IFF_RUNNING) != 0);
+    }
     switch (id) {
     case SCANU_RESULT_IND: {
         if (fBackgroundScan && (!(ic->ic_flags & IEEE80211_F_BGSCAN) ||
