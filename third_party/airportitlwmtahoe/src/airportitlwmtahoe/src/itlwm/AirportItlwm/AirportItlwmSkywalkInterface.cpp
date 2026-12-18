@@ -955,6 +955,12 @@ setSCAN_REQ(struct apple80211_scan_data *sd)
           sd->ssid,
           ether_sprintf(sd->bssid.octet));
 #endif
+    {
+        static uint32_t diagLegacy;
+        if (diagLegacy++ < 12 || (diagLegacy % 20) == 0)
+            IOLog("AIC8800: DIAG legacy SCAN_REQ #%u type %u wrapping %d state %d\n", diagLegacy,
+                  sd ? sd->scan_type : 0, fScanResultWrapping, ic->ic_state);
+    }
     if (fScanResultWrapping)
         return 22;
     if (ic->ic_state <= IEEE80211_S_INIT)

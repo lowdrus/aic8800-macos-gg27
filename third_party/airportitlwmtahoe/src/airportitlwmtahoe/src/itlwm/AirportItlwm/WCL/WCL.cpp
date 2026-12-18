@@ -236,7 +236,24 @@ IOReturn AirportItlwmSkywalkInterface::wclCommand(OSObject *, void *a0, void *a1
 
 IOReturn AirportItlwmSkywalkInterface::setWCL_SCAN_REQ(apple80211ScanRequest *request)
 {
-    return _fCommandGate->runAction(wclCommand, this, nullptr, request);
+    IOReturn ret = _fCommandGate->runAction(wclCommand, this, nullptr, request);
+    static uint32_t diagReq;
+    if (diagReq++ < 12 || (diagReq % 20) == 0) {
+        const uint8_t *p = reinterpret_cast<const uint8_t *>(request);
+        if (p)
+            IOLog("AIC8800: DIAG wcl scan req #%u ret 0x%x id %u ssidLen %u type %u count %u ssidCount %u pend %d join %d state %d\n",
+                  diagReq, ret, AirportWCL::read32(p), AirportWCL::read32(p + 0x1c), AirportWCL::read32(p + 0x40),
+                  AirportWCL::read32(p + 0x54), AirportWCL::read32(p + 0x1318), scanPending, joinPending,
+                  fHalService->get80211Controller()->ic_state);
+        else
+            IOLog("AIC8800: DIAG wcl scan req #%u ret 0x%x (null request)\n", diagReq, ret);
+        if (p && diagReq <= 3)
+            for (int off = 0; off < 0x70; off += 16)
+                IOLog("AIC8800: DIAG req %03x: %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x\n", off,
+                      p[off], p[off+1], p[off+2], p[off+3], p[off+4], p[off+5], p[off+6], p[off+7],
+                      p[off+8], p[off+9], p[off+10], p[off+11], p[off+12], p[off+13], p[off+14], p[off+15]);
+    }
+    return ret;
 }
 
 IOReturn AirportItlwmSkywalkInterface::setWCL_SCAN_ABORT(void *)
