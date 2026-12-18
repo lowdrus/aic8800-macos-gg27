@@ -736,6 +736,13 @@ void AirportItlwmSkywalkInterface::handleWCLEvent(int code, void *data)
             auto beacon = static_cast<ieee80211_beacon_event *>(data);
             if (!beacon)
                 break;
+            {
+                static uint32_t diagBeacons;
+                if ((diagBeacons++ % 300) == 0)
+                    IOLog("AIC8800: DIAG wcl beacon #%u scanPending %d joinPending %d state %d esslen %d\n",
+                          diagBeacons, scanPending, joinPending, ic->ic_state,
+                          beacon->node ? beacon->node->ni_esslen : -1);
+            }
             // Retain the actual associated beacon, including its advancing TSF.
             // WCL polls BEACON_INFO to distinguish fresh reception from a stale BSS.
             if (assocNotified && (joinPending || portAuthorized) &&
@@ -796,6 +803,12 @@ void AirportItlwmSkywalkInterface::handleWCLEvent(int code, void *data)
             break;
         }
         case IEEE80211_EVT_SCAN_DONE:
+            {
+                static uint32_t diagDone;
+                if ((diagDone++ % 20) == 0)
+                    IOLog("AIC8800: DIAG wcl scan done #%u scanPending %d skip %d err %d\n", diagDone,
+                          scanPending, scanSkipCompletion, data ? *static_cast<const int *>(data) : 0);
+            }
             if (scanPending) {
                 if (scanSkipCompletion)
                     scanSkipCompletion = false;

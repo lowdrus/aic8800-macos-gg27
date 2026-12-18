@@ -764,7 +764,7 @@ int ItlAic::startScan(bool background, uint8_t firstSSID)
     req[368] = nssid;
     gDiagResIn = gDiagResOk = gDiagResDropBg = gDiagResDropLen = 0;
     int err = sendMsg(SCANU_START_REQ, req, sizeof(req), SCANU_START_CFM_ADDTIONAL, nullptr, 0, 1000);
-    if (gDiagScans++ < 30)
+    if ((gDiagScans++ % 20) == 0)
         AICLOG("DIAG scan req #%u: bg %d directed %d nssid %u chans %u vif %u err %d state %d",
                gDiagScans, background, directed, nssid, n, fVifIdx, err, ic->ic_state);
     fScanning = err == 0;
@@ -1154,7 +1154,7 @@ void ItlAic::handleMsg(uint16_t id, const uint8_t *p, uint32_t plen)
         AICLOG("DIAG msg id 0x%04x len %u", id, plen);
     if (id == SCANU_RESULT_IND) {
         gDiagResIn++;
-        if (gDiagResIn <= 3 && plen >= 12 + 22)
+        if (gDiagResIn <= 2 && (gDiagScans % 20) == 1 && plen >= 12 + 22)
             AICLOG("DIAG scan result: flen %u fc %02x freq %u band %u rssi %d bss %s",
                    rd16(p), p[2], rd16(p + 4), p[6], (int8_t)p[9], ether_sprintf((uint8_t *)p + 12 + 16));
         if (fBackgroundScan && (!(ic->ic_flags & IEEE80211_F_BGSCAN) || !ic->ic_wcl_scan_requested))
@@ -1163,10 +1163,15 @@ void ItlAic::handleMsg(uint16_t id, const uint8_t *p, uint32_t plen)
             gDiagResDropLen++;
         else
             gDiagResOk++;
-    } else if (id == SCANU_START_CFM && gDiagScans <= 30) {
+    } else if (id == SCANU_START_CFM && (gDiagScans % 20) == 1) {
         AICLOG("DIAG scan cfm: fw status %u fw results %u | got %u ok %u dropBg %u dropLen %u | scanning %d state %d running %d",
                plen >= 2 ? p[1] : 0, plen >= 3 ? p[2] : 0, gDiagResIn, gDiagResOk, gDiagResDropBg,
                gDiagResDropLen, fScanning, ic->ic_state, (ic->ic_if.if_flags & IFF_RUNNING) != 0);
+        AICLOG("DIAG net80211: nodes %d badchan %u chanmismatch %u nodealloc %u tooshort %u elemmissing %u elemtoobig %u wrongbss %u | wcl req %d active %d ssids %u",
+               ic->ic_nnodes, ic->ic_stats.is_rx_badchan, ic->ic_stats.is_rx_chanmismatch,
+               ic->ic_stats.is_rx_nodealloc, ic->ic_stats.is_rx_tooshort, ic->ic_stats.is_rx_elem_missing,
+               ic->ic_stats.is_rx_elem_toobig, ic->ic_stats.is_rx_wrongbss,
+               ic->ic_wcl_scan_requested, ic->ic_wcl_scan_active, ic->ic_wcl_scan_ssid_count);
     }
     switch (id) {
     case SCANU_RESULT_IND: {
