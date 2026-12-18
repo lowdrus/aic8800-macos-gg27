@@ -22,6 +22,7 @@
 #include <crypto/sha1.h>
 #include <net80211/ieee80211_node.h>
 #include <net80211/ieee80211_ioctl.h>
+#include "hal_aic/AicItlwmUSBNub.hpp"
 
 #define super IOEthernetController
 OSDefineMetaClassAndStructors(itlwm, IOEthernetController)
@@ -69,6 +70,15 @@ IOService* itlwm::probe(IOService *provider, SInt32 *score)
     super::probe(provider, score);
     UInt8 msiCap;
     UInt8 msixCap;
+    // AIC8800D80 USB dongle: the nub already brought the firmware up and owns the HAL.
+    AicItlwmUSBNub *aicNub = OSDynamicCast(AicItlwmUSBNub, provider);
+    if (aicNub) {
+        if (!aicNub->fHalService)
+            return NULL;
+        fHalService = aicNub->fHalService;
+        fHalService->retain();              // releaseAll()/free() release it
+        return this;
+    }
     IOPCIDevice* device = OSDynamicCast(IOPCIDevice, provider);
     if (!device) {
         return NULL;
@@ -296,31 +306,32 @@ bool itlwm::start(IOService *provider)
         return false;
     }
     pciNub = OSDynamicCast(IOPCIDevice, provider);
-    if (!pciNub) {
-        return false;
-    }
-    pciNub->setBusMasterEnable(true);
-    pciNub->setIOEnable(true);
-    pciNub->setMemoryEnable(true);
-    pciNub->configWrite8(0x41, 0);
-    if (pciNub->requestPowerDomainState(kIOPMPowerOn,
-                                        (IOPowerConnection *) getParentEntry(gIOPowerPlane), IOPMLowestState) != IOPMNoErr) {
-        return false;
-    }
-    if (initPCIPowerManagment(pciNub) == false) {
-        super::stop(pciNub);
+    if (pciNub) {
+        pciNub->setBusMasterEnable(true);
+        pciNub->setIOEnable(true);
+        pciNub->setMemoryEnable(true);
+        pciNub->configWrite8(0x41, 0);
+        if (pciNub->requestPowerDomainState(kIOPMPowerOn,
+                                            (IOPowerConnection *) getParentEntry(gIOPowerPlane), IOPMLowestState) != IOPMNoErr) {
+            return false;
+        }
+        if (initPCIPowerManagment(pciNub) == false) {
+            super::stop(provider);
+            return false;
+        }
+    } else if (!OSDynamicCast(AicItlwmUSBNub, provider)) {
         return false;
     }
     if (_fWorkloop == NULL) {
         XYLog("No _fWorkloop!!\n");
-        super::stop(pciNub);
+        super::stop(provider);
         releaseAll();
         return false;
     }
     _fCommandGate = IOCommandGate::commandGate(this, (IOCommandGate::Action)itlwm::tsleepHandler);
     if (_fCommandGate == 0) {
         XYLog("No command gate!!\n");
-        super::stop(pciNub);
+        super::stop(provider);
         releaseAll();
         return false;
     }
@@ -341,14 +352,14 @@ bool itlwm::start(IOService *provider)
     
     if (!fHalService->attach(pciNub)) {
         XYLog("attach fail\n");
-        super::stop(pciNub);
+        super::stop(provider);
         releaseAll();
         return false;
     }
     if (!attachInterface((IONetworkInterface **)&fNetIf, true)) {
         XYLog("attach to interface fail\n");
         fHalService->detach(pciNub);
-        super::stop(pciNub);
+        super::stop(provider);
         releaseAll();
         return false;
     }
@@ -356,7 +367,7 @@ bool itlwm::start(IOService *provider)
     if (fWatchdogWorkLoop == NULL) {
         XYLog("init watchdog workloop fail\n");
         fHalService->detach(pciNub);
-        super::stop(pciNub);
+        super::stop(provider);
         releaseAll();
         return false;
     }
@@ -364,7 +375,7 @@ bool itlwm::start(IOService *provider)
     if (!watchdogTimer) {
         XYLog("init watchdog fail\n");
         fHalService->detach(pciNub);
-        super::stop(pciNub);
+        super::stop(provider);
         releaseAll();
         return false;
     }
@@ -684,3 +695,10 @@ tsleepHandler(OSObject* owner, void* arg0, void* arg1, void* arg2, void* arg3)
             return kIOReturnTimeout;
     }
 }
+
+// AIC8800D80 USB backend (hal_aic), compiled through this translation unit like AirportItlwm does in
+// IOPCIEDeviceWrapper.cpp, so itlwm.xcodeproj needs no new file references.
+#undef super
+#include "hal_aic/ItlAic.cpp"
+#include "hal_aic/AicLoader.cpp"
+#include "hal_aic/AicItlwmUSBNub.cpp"

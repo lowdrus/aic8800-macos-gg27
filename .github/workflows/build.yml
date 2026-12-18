@@ -63,3 +63,85 @@ jobs:
           name: build-log
           path: build.log
           if-no-files-found: ignore
+
+  # Plain itlwm (IOEthernetController) build with the AIC8800 USB backend, used with the HeliPort app.
+  itlwm:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_DIR: third_party/airportitlwmtahoe/src/airportitlwmtahoe/src/itlwm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build itlwm target
+        shell: bash
+        run: |
+          set -euo pipefail
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then export DEVELOPER_DIR="$XC/Contents/Developer"; fi
+          xcodebuild -version
+          cd "$PROJECT_DIR"
+          xcodebuild -project itlwm.xcodeproj -target itlwm \
+            -configuration Release ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            MACOSX_DEPLOYMENT_TARGET=10.15 \
+            CODE_SIGNING_ALLOWED=NO \
+            SYMROOT="$RUNNER_TEMP/itlwm-build" OBJROOT="$RUNNER_TEMP/itlwm-obj" \
+            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/dist-itlwm" \
+            build 2>&1 | tee "$GITHUB_WORKSPACE/build-itlwm.log"
+      - name: Verify and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          kext=dist-itlwm/itlwm.kext
+          plist=$kext/Contents/Info.plist
+          plutil -lint "$plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:aic8800-a69c-8d81:IOClass' "$plist")" = AicItlwmUSBNub
+          test "$(/usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:aic8800-a69c-8d81:idProduct' "$plist")" = 36225
+          test "$(/usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:itlwm-aic8800:IOProviderClass' "$plist")" = AicItlwmUSBNub
+          strings $kext/Contents/MacOS/itlwm > "$RUNNER_TEMP/strings-itlwm.txt"
+          grep -q "bringing up firmware (itlwm mode)" "$RUNNER_TEMP/strings-itlwm.txt"
+          grep -q "vendor eject (F3/F2)" "$RUNNER_TEMP/strings-itlwm.txt"
+          lipo $kext/Contents/MacOS/itlwm -verify_arch x86_64
+          ditto -c -k --keepParent $kext dist-itlwm/AIC8800-itlwm-GG27-x86_64.zip
+          (cd dist-itlwm && shasum -a 256 AIC8800-itlwm-GG27-x86_64.zip > SHA256SUMS)
+      - name: Upload driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIC8800-itlwm-GG27-x86_64
+          path: |
+            dist-itlwm/AIC8800-itlwm-GG27-x86_64.zip
+            dist-itlwm/SHA256SUMS
+          if-no-files-found: error
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-itlwm
+          path: build-itlwm.log
+          if-no-files-found: ignore
+
+  # HeliPort (the itlwm client app) repackaged as a zip, for machines where its .dmg won't mount.
+  heliport:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download, mount and zip HeliPort
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          curl -fL --retry 3 -o HeliPort.dmg \
+            https://github.com/OpenIntelWireless/HeliPort/releases/download/v1.5.0/HeliPort.dmg
+          shasum -a 256 HeliPort.dmg
+          mnt=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" HeliPort.dmg
+          ditto -c -k --sequesterRsrc --keepParent "$mnt/HeliPort.app" out/HeliPort-1.5.0.zip
+          hdiutil detach "$mnt"
+          (cd out && shasum -a 256 HeliPort-1.5.0.zip > SHA256SUMS && cat SHA256SUMS)
+      - name: Upload HeliPort
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeliPort-1.5.0
+          path: |
+            out/HeliPort-1.5.0.zip
+            out/SHA256SUMS
+          if-no-files-found: error

@@ -34,6 +34,20 @@ OSDefineMetaClassAndStructors(ItlAic, ItlHalService)
 
 #define AICLOG(fmt, ...) IOLog("AIC8800: " fmt "\n", ##__VA_ARGS__)
 
+#ifdef AIRPORT_WCL
+// AirportItlwm: background scans only run when WCL/airportd asked for one.
+#define AIC_SYSTEM_SCAN(ic) ((ic)->ic_wcl_scan_requested)
+#else
+// Plain itlwm (HeliPort): background scans come from ieee80211_begin_cache_bgscan(); the ic_wcl_*
+// fields exist but stay 0, so scans and joins take the normal net80211 path (ic_des_essid / ic_ess).
+#define AIC_SYSTEM_SCAN(ic) true
+#ifndef IEEE80211_EVT_DRIVER_READY
+#define IEEE80211_EVT_DRIVER_READY 6
+#define IEEE80211_EVT_DRIVER_STOPPED 7
+#define IEEE80211_EVT_DRIVER_RESET_BEGIN 8
+#endif
+#endif
+
 // DIAG: counters for debugging empty scans on real hardware
 static uint32_t gDiagMsgs, gDiagScans, gDiagResIn, gDiagResOk, gDiagResDropBg, gDiagResDropLen;
 
@@ -695,7 +709,7 @@ int ItlAic::aic_bgscan_start(struct ieee80211com *ic)
 {
     // Scan for system clients without changing association or enabling roaming.
     ItlAic *that = fromIC(ic);
-    if (!ic->ic_wcl_scan_requested || ic->ic_state != IEEE80211_S_RUN)
+    if (!AIC_SYSTEM_SCAN(ic) || ic->ic_state != IEEE80211_S_RUN)
         return EBUSY;
     if (!that->fScanTimer || that->fStopping)
         return ENXIO;
@@ -787,7 +801,7 @@ void ItlAic::finishBackgroundScan(int error)
 {
     struct ieee80211com *ic = &com.sc_ic;
     const bool pending = (ic->ic_flags & IEEE80211_F_BGSCAN) &&
-        ic->ic_wcl_scan_requested && ic->ic_state == IEEE80211_S_RUN;
+        AIC_SYSTEM_SCAN(ic) && ic->ic_state == IEEE80211_S_RUN;
     ic->ic_flags &= ~(IEEE80211_F_BGSCAN | IEEE80211_F_DISABLE_BG_AUTO_CONNECT);
     if (pending && ic->ic_event_handler)
         ic->ic_event_handler(ic, IEEE80211_EVT_SCAN_DONE, &error);
@@ -1157,7 +1171,7 @@ void ItlAic::handleMsg(uint16_t id, const uint8_t *p, uint32_t plen)
         if (gDiagResIn <= 2 && (gDiagScans % 20) == 1 && plen >= 12 + 22)
             AICLOG("DIAG scan result: flen %u fc %02x freq %u band %u rssi %d bss %s",
                    rd16(p), p[2], rd16(p + 4), p[6], (int8_t)p[9], ether_sprintf((uint8_t *)p + 12 + 16));
-        if (fBackgroundScan && (!(ic->ic_flags & IEEE80211_F_BGSCAN) || !ic->ic_wcl_scan_requested))
+        if (fBackgroundScan && (!(ic->ic_flags & IEEE80211_F_BGSCAN) || !AIC_SYSTEM_SCAN(ic)))
             gDiagResDropBg++;
         else if (plen < 12 || 12u + rd16(p) > plen || rd16(p) < 36)
             gDiagResDropLen++;
@@ -1176,7 +1190,7 @@ void ItlAic::handleMsg(uint16_t id, const uint8_t *p, uint32_t plen)
     switch (id) {
     case SCANU_RESULT_IND: {
         if (fBackgroundScan && (!(ic->ic_flags & IEEE80211_F_BGSCAN) ||
-                                !ic->ic_wcl_scan_requested))
+                                !AIC_SYSTEM_SCAN(ic)))
             break;
         // u16 length, u16 framectrl, u16 center_freq, u8 band, u8 sta_idx, u8 inst_nbr, s8 rssi, pad, frame
         if (plen < 12 || 12u + rd16(p) > plen || rd16(p) < 36)
