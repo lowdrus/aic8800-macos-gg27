@@ -132,10 +132,23 @@ jobs:
           curl -fL --retry 3 -o HeliPort.dmg \
             https://github.com/OpenIntelWireless/HeliPort/releases/download/v1.5.0/HeliPort.dmg
           shasum -a 256 HeliPort.dmg
-          mnt=$(mktemp -d)
-          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" HeliPort.dmg
-          ditto -c -k --sequesterRsrc --keepParent "$mnt/HeliPort.app" out/HeliPort-1.5.0.zip
-          hdiutil detach "$mnt"
+          hdiutil imageinfo HeliPort.dmg | head -20 || true
+          mnt="$RUNNER_TEMP/heliport-mnt"
+          mkdir -p "$mnt"
+          app=""
+          if yes | hdiutil attach -noverify -nobrowse -readonly -mountpoint "$mnt" HeliPort.dmg; then
+            ls -la "$mnt"
+            app=$(find "$mnt" -maxdepth 2 -name '*.app' -type d | head -1)
+          else
+            echo "hdiutil attach failed, extracting with 7z"
+            command -v 7z >/dev/null || brew install p7zip
+            7z x -y -o"$RUNNER_TEMP/heliport-x" HeliPort.dmg >/dev/null
+            app=$(find "$RUNNER_TEMP/heliport-x" -maxdepth 3 -name 'HeliPort.app' -type d | head -1)
+          fi
+          echo "app: $app"
+          test -n "$app" && test -x "$app/Contents/MacOS/HeliPort"
+          ditto -c -k --sequesterRsrc --keepParent "$app" out/HeliPort-1.5.0.zip
+          hdiutil detach "$mnt" 2>/dev/null || true
           (cd out && shasum -a 256 HeliPort-1.5.0.zip > SHA256SUMS && cat SHA256SUMS)
       - name: Upload HeliPort
         uses: actions/upload-artifact@v4
