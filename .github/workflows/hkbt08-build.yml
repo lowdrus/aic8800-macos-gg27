@@ -1,0 +1,53 @@
+name: HKBT08 isolated Bluetooth transport build (NOT FOR INSTALL)
+on:
+  push:
+    branches: [bt-gg27-interface-only-hkbt08]
+    paths: ['.github/workflows/hkbt08-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/BrcmPatchRAM
+          ref: eea28464a08d92789e1d7d691a259b9f1816d489
+          path: BrcmPatchRAM
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          ref: 3f750085caa17ec3a7880f11c11bf4f48cd6a164
+          path: BrcmPatchRAM/MacKernelSDK
+      - name: Verify and apply exact compile-only patch
+        working-directory: BrcmPatchRAM
+        run: |
+          set -euo pipefail
+          git apply --check ../hkbt08/BlueToolFixup-hkbt08-interface-only.patch
+          git apply --verbose ../hkbt08/BlueToolFixup-hkbt08-interface-only.patch
+      - name: Bootstrap and compile
+        working-directory: BrcmPatchRAM
+        env:
+          PROJECT_TYPE: KEXT
+          JOB_TYPE: BUILD
+        run: |
+          set -euo pipefail
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/cdf168d7f0fa69e3b8fec108e76dd91885938c14/ci-bootstrap.sh) && eval "$src"
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/05001c3997eb2d7f342ebf006068702732710e37/Lilu/Scripts/bootstrap.sh) && eval "$src"
+          xcodebuild -jobs 1 -target Package -configuration Release
+      - name: Package isolated candidate (not a USB installer)
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find BrcmPatchRAM/build -type f -name '*.zip' -exec cp {} dist/ \;
+          printf '%s\n' 'HKBT08 STATIC EXPERIMENT - DO NOT INSTALL - requires independent audit and hardware validation' > dist/NOT_FOR_INSTALL.txt
+          (cd dist && shasum -a 256 *.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HKBT08-INTERFACE-ONLY-STATIC-CANDIDATE-NOT-FOR-INSTALL
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
