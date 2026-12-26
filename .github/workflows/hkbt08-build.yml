@@ -35,8 +35,11 @@ jobs:
           JOB_TYPE: BUILD
         run: |
           set -euo pipefail
+          # Upstream bootstrap deliberately probes optional unset variables.
+          set +u
           src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/cdf168d7f0fa69e3b8fec108e76dd91885938c14/ci-bootstrap.sh) && eval "$src"
           src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/05001c3997eb2d7f342ebf006068702732710e37/Lilu/Scripts/bootstrap.sh) && eval "$src"
+          set -u
           xcodebuild -jobs 1 -target Package -configuration Release
       - name: Package isolated candidate (not a USB installer)
         run: |
