@@ -1,0 +1,38 @@
+name: HKGPU02 Haswell donor inventory (read-only)
+on:
+  push:
+    branches: [gpu-gg27-haswell-hkgpu02]
+    paths: ['.github/workflows/hkgpu02-donor.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact upstream support archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/Universal-Binaries.dmg"
+          curl --fail --location --retry 3 --max-time 900 -o "$archive" 'https://github.com/dortania/PatcherSupportPkg/releases/download/2.0.5/Universal-Binaries.dmg'
+          printf '%s  %s\n' '1c290781bc726759ff37a110ffcb7182a6c6fd3d8ebce112d134d482c8de52a3' "$archive" | shasum -a 256 -c -
+      - name: Mount read-only and inspect metadata (no driver files exported)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/HKGPU02_PSP"
+          mkdir -p "$mount" dist
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$RUNNER_TEMP/Universal-Binaries.dmg"
+          trap 'hdiutil detach "$mount" || true' EXIT
+          python3 hkgpu02/inspect_psp.py hkgpu02/HASWELL_PROFILE.json "$mount" dist/HKGPU02_DONOR_INVENTORY.json
+          cp hkgpu02/HKGPU02_RECIPE_MATRIX.json dist/
+          (cd dist && shasum -a 256 *.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GoldenGate-Haswell-HKGPU02-DONOR-METADATA
+          path: dist/
+          if-no-files-found: warn
+          retention-days: 14
