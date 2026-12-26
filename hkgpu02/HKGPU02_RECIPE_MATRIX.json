@@ -1,0 +1,414 @@
+{
+  "status": "PORT DESIGN ONLY - NO INSTALL",
+  "source": "https://github.com/lythka/hao/tree/main/patches/metal",
+  "target": "Intel HD 4600 / Haswell 8086:0412 / 26B131",
+  "items": [
+    {
+      "id": "generic-skip-hello",
+      "sha": "a3bf9108eee3383ee29ec4f4ec0b7eda8559c44d",
+      "pack": "generic",
+      "classification": "EXCLUDE_INSTALLED_SYSTEM",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": "any",
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [],
+      "edit_targets": [],
+      "install_count": 1,
+      "proven_on": []
+    },
+    {
+      "id": "golden-gate-av1-encoder-x86",
+      "sha": "d04218b0cf7f498c9595243b93c98da9a14f90db",
+      "pack": "intel-hd4000",
+      "classification": "EXCLUDE_AVX2_CPU",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": [
+          "!avx2"
+        ],
+        "gpu": "any",
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [],
+      "edit_targets": [
+        "System/Library/Video/Plug-Ins/AV1EncoderSW.bundle/Contents/Info.plist"
+      ],
+      "install_count": 0,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "17ac732ee8d65509a7e6da656a13e1ed00d493781c131d63266018f671ec4b51",
+          "output": "3335b8afc790b205066ddc7523877befbf441e903b7f0a5ea2474bcce91f505b",
+          "evidence": "laptop boot 2026-11-19, image 8305fdd (26B131, built from fb6542df with r4)"
+        }
+      ]
+    },
+    {
+      "id": "golden-gate-hello",
+      "sha": "9cdb274724ad9bb1f4a6a5e03a0f73f7c51a621a",
+      "pack": "metal-3802",
+      "classification": "DEFER_NOT_REQUIRED_FOR_INSTALLED_DESKTOP",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [
+        "oclp-metal-3802"
+      ],
+      "inputs": [
+        "hello_metallib_golden_gate",
+        "libhelloblur"
+      ],
+      "edit_targets": [
+        "System/Library/Frameworks/Metal.framework/Versions/A/Metal"
+      ],
+      "install_count": 2,
+      "proven_on": []
+    },
+    {
+      "id": "golden-gate-metal-argbuf",
+      "sha": "d05fc70f5b34ce694eb321a2440361e825e226cd",
+      "pack": "intel-hd4000",
+      "classification": "PORT_DRIVER_ABI_AND_SYMBOLS",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [
+        "golden-gate-metal-libraries",
+        "golden-gate-metal-framebuffer"
+      ],
+      "inputs": [
+        "metal_argbuf"
+      ],
+      "edit_targets": [
+        "System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver"
+      ],
+      "install_count": 3,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "a535c1ebc212e296c161499a2b4ee354b0bfcfceef2620a32038c8a2402bec81",
+          "output": "1800d1c3c9183798e48a74ad7de81f095382a6e7d4b7ec8189871da4950154dc",
+          "evidence": "laptop 2026-11-20, image 5e30343 (26B131) with r12's iCBE.dylib (f18394a2) in place, RealityKit probe"
+        },
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "20bc0cc1663f01fc66bc8a6709b30c17eb69c3192094a80fc1e185af8d46392f",
+          "evidence": "laptop1 2026-12-13, image e85fd2f (go-rewrite d97792b7 dev, 26B131) with later live changes persisted: row metal_argbuf 3bfc7972 (iCBE.dylib 8482abb1, libargbuf.dylib bd5c98c0, iCBE-real 25ea0603) written into the system volume, every Metal cache emptied, reboot at 07:14: probe12 5/5, probe17, probe19 18/18, probe20 56/56 and the ASTC access probe 19/19 CORRECT; Weather draws its cloud layers (dawn, daylight, night), stars, rain, lightning and snow (Gulfport, Moscow, London, Mauldin)"
+        }
+      ]
+    },
+    {
+      "id": "golden-gate-metal-framebuffer",
+      "sha": "7ed2ffa9f39a19206b33f2bf5c16552c168caa19",
+      "pack": "intel-hd4000",
+      "classification": "PORT_DRIVER_ABI_AND_SYMBOLS",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [
+        "metalold-selectors"
+      ],
+      "inputs": [
+        "metal_framebuffer"
+      ],
+      "edit_targets": [
+        "System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver"
+      ],
+      "install_count": 1,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "33be9ea4db011d05648442ded27d8e7bd73147c21722c002b9746ddf407f3b8d",
+          "output": "b7689645f7495065f5b7bdee168bdb6d858e215bd611de4b05445087d2b43790",
+          "evidence": "laptop boot 2026-11-19, image 8305fdd (26B131, built from fb6542df with r13), 48-app sweep"
+        }
+      ]
+    },
+    {
+      "id": "golden-gate-metal-libraries",
+      "sha": "b60a1a52837e3a6aba0304145c7a2bd93dc786f6",
+      "pack": "metal-3802",
+      "classification": "VERIFY_METALLIB_AND_HSW_COMPILER_COMPATIBILITY",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [
+        "oclp-metal-3802"
+      ],
+      "inputs": [
+        "metallib_repairs_golden_gate",
+        "metal_quad_runtime_golden_gate"
+      ],
+      "edit_targets": [],
+      "install_count": 23,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "c303f686818074a97f8e169b4920fd2e9bf3d3f12571ea3343dcefe977967565",
+          "output": "351bc0802943af2496615e1ee6a2e533ed80f83fae8eb5d8c23d9a7803a33ed2",
+          "evidence": "laptop 2026-11-22, dev-beta image c3c0a5b with r24's eleven metallibs in place"
+        },
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "de245b2417df8f2045f6cf8c15b1ffd9f6214066a7b507366cf9b1c7fe7ba586",
+          "evidence": "laptop 2026-12-07 with VectorKit's library 5841ee94 in place (the only one of the eleven metallibs that changed) and Maps' Metal caches cleared: three directions requests each draw their route and alternatives, no MTLCompilerService crash report; with library ca8dbf24 the same requests drew no route and gave 13 reports"
+        },
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "138750f2401499ccc20353e7205b4b27c9fa360a84d96c747432a1685a4e47a6",
+          "evidence": "laptop1 2026-12-13, image e85fd2f (go-rewrite d97792b7 dev, 26B131) with later live changes persisted: row metallib_repairs_golden_gate 575d7c92 (the 11 libraries before, byte for byte, and 10 iOSSupport libraries) written into the system volume, every Metal cache emptied, reboot: Weather's sky (iOSSupport VFX 18451c59, WeatherUI cdf0b770) draws its cloud layers by dawn, day and night, rain with lightning and snow; on the laptop's GPU, every kernel and vertex function of the stock and repaired libraries compiled: ARKit, AvatarKit, CookingKit, Tungsten and TSReading's two libraries compile the same functions, CinematicUtil the same 35 of 39 (4 compiler internal errors in both), Portrait 96 of 127 kernels against 73 of 127 (timeouts after compiler crashes in both)"
+        }
+      ]
+    },
+    {
+      "id": "golden-gate-metal27",
+      "sha": "ff4bc3e9f05d3a3b1a90d58a947a157eb054044a",
+      "pack": "metal27",
+      "classification": "EXCLUDE_EXPERIMENTAL_IVB_ONLY",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [
+        "metal27_installed"
+      ],
+      "edit_targets": [],
+      "install_count": 4,
+      "proven_on": []
+    },
+    {
+      "id": "golden-gate-shader-caches",
+      "sha": "ad287a2746d24fb1663442caf2fea62c2af70e09",
+      "pack": "intel-hd4000",
+      "classification": "REGENERATE_FOR_HASWELL_ONLY",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [
+        "shader_caches_golden_gate"
+      ],
+      "edit_targets": [],
+      "install_count": 100,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "cdc17e73f8338ff5644880b83fa7ab4b1254593932990b73137097094ecfaa5a",
+          "output": "e6216870f5500e158af23c6f0aec571cfdffa7195f6fd31eb07634e721fbee1e",
+          "evidence": "laptop boot 2026-11-22, dev-beta image c3c0a5b (26B131, built from 7459d3e6 with r17)"
+        }
+      ]
+    },
+    {
+      "id": "hd4000-planes",
+      "sha": "c32ba7d0f0b6abb464053b3ec36a3c5c71cce187",
+      "pack": "intel-hd4000",
+      "classification": "PORT_DRIVER_ABI_AND_SYMBOLS",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [
+        "golden-gate-userspace",
+        "golden-gate-metal-argbuf"
+      ],
+      "inputs": [
+        "hd4000_planes"
+      ],
+      "edit_targets": [
+        "System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver"
+      ],
+      "install_count": 1,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "version": 7,
+          "digest": "2bd3214434878e02d3a320228a895002ed4158550c3b0f479bdc461abd57df9b",
+          "output": "6cf9427e228476b0aa855c87b2da8bdf9f3baa24eb32556c074ef9f88a15c490",
+          "evidence": "laptop boot 2026-11-19, release-EFI image 8acc07f"
+        }
+      ]
+    },
+    {
+      "id": "metal-compiler-compat",
+      "sha": "b7b36784326c6ced734f5406db0c1c1abf25208b",
+      "pack": "metal-3802",
+      "classification": "VERIFY_EXACT_COMPILER_INPUT_AND_ABI",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [
+        "oclp-metal-3802"
+      ],
+      "inputs": [
+        "metal_compiler_compat"
+      ],
+      "edit_targets": [
+        "System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/31001/Libraries/libLLVM.dylib"
+      ],
+      "install_count": 2,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "f122c472a9bce6cd036912c238db1c3a58a0f1d22b528150f68e1eced24669ed",
+          "output": "adb08030af15d9444f00422bd0e820fb08d6ed44045d9c71f3b97c1b65848a2f",
+          "evidence": "laptop boot 2026-11-19, image 8305fdd (26B131, built from fb6542df with r12), 48-app sweep"
+        }
+      ]
+    },
+    {
+      "id": "metalold-selectors",
+      "sha": "c8e9f58299f808f287bca4238a0be75bb9574ee0",
+      "pack": "intel-hd4000",
+      "classification": "PORT_DRIVER_ABI_AND_SYMBOLS",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [
+        "metalold_selectors"
+      ],
+      "edit_targets": [
+        "System/Library/Extensions/AppleIntelHD4000GraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelHD4000GraphicsMTLDriver"
+      ],
+      "install_count": 1,
+      "proven_on": [
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "4c85092ce879262d66f5957dbfe58d0deacf7687cc199335720cd8d4517735b4",
+          "output": "255c357afdc5eb401b2ce8cc869151e86853abb7dc03bfbf88a40bd4a092205a",
+          "evidence": "laptop 2026-11-18, v0.0.1 candidate C3 (26B131) with r10's dylib 36faea40"
+        },
+        {
+          "model": "MacBookPro9,2",
+          "os": "26B131",
+          "donor": "25G342",
+          "digest": "207c045dfe4db386da3faf3fbca53b1ee3364778eab22e4d3ee58fe44fe7a561",
+          "evidence": "laptop1 2026-12-13, image e85fd2f (go-rewrite d97792b7 dev, 26B131) with later live changes persisted: row metalold_selectors 87701026 (libmetalold-selectors.dylib ba163559) written into the system volume, reboot at 07:14: the async waits of _MTLCommandBuffer, MTLIOAccelCommandBuffer and MTLIGAccelCommandBuffer (6) are the shim's; Weather's precipitation map card, which awaits completed(), loads and draws its colours"
+        }
+      ]
+    },
+    {
+      "id": "oclp-intel-hd4000",
+      "sha": "34b2a87e619ff9958af35b8acd59f1c7fdf7859a",
+      "pack": "intel-hd4000",
+      "classification": "REPLACE_WITH_HASWELL_DRIVER_SET",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [],
+      "edit_targets": [],
+      "install_count": 7,
+      "proven_on": []
+    },
+    {
+      "id": "oclp-metal-3802",
+      "sha": "4164bb2884ac157e593199aa0e8d82ecad9bb929",
+      "pack": "metal-3802",
+      "classification": "VERIFY_SHARED_OCLP_FILE_IDENTITIES",
+      "requires": {
+        "os": "any",
+        "donor": "any",
+        "cpu": "any",
+        "gpu": [
+          "intel-ivb"
+        ],
+        "firmware": "any"
+      },
+      "dependencies": [],
+      "inputs": [],
+      "edit_targets": [],
+      "install_count": 40,
+      "proven_on": []
+    }
+  ]
+}
