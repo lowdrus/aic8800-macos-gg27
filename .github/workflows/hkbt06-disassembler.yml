@@ -1,0 +1,38 @@
+name: HKBT06 Local x86 disassembler build
+on:
+  push:
+    branches: [bt-gg27-interface-audit-hkbt06]
+    paths: ['.github/workflows/hkbt06-disassembler.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: capstone-engine/capstone
+          ref: accf4df62f1fba6f92cae692985d27063552601c
+          path: capstone
+      - name: Compile open-source x86-only disassembly library
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C capstone rev-parse HEAD)" = accf4df62f1fba6f92cae692985d27063552601c
+          cmake -S capstone -B build -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=OFF -DCAPSTONE_BUILD_MACOS_THIN=ON -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCAPSTONE_ARCHITECTURE_DEFAULT=OFF -DCAPSTONE_X86_SUPPORT=ON -DCAPSTONE_BUILD_TESTS=OFF -DCAPSTONE_BUILD_CSTOOL=OFF
+          cmake --build build --parallel 3
+          mkdir -p dist
+          lib="$(find build -type f -name 'libcapstone*.dylib' | head -1)"
+          test -n "$lib"
+          test "$(lipo -archs "$lib")" = x86_64
+          cp "$lib" dist/libcapstone.dylib
+          codesign --force --sign - dist/libcapstone.dylib
+          cp capstone/LICENSE.TXT dist/LICENSE.TXT
+          printf '%s\n' accf4df62f1fba6f92cae692985d27063552601c > dist/SOURCE_COMMIT.txt
+          (cd dist && shasum -a 256 libcapstone.dylib LICENSE.TXT SOURCE_COMMIT.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HKBT06-capstone-x86_64-local-analysis
+          path: dist/
+          retention-days: 14
