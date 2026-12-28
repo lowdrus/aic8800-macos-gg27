@@ -1,0 +1,61 @@
+name: HKBT19 USB transport compile-only (NOT FOR INSTALL)
+on:
+  push:
+    branches: [bt-gg27-hkbt19-usb-header]
+    paths: ['.github/workflows/hkbt19-build.yml', 'hkbt19/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - name: Verify Intel environment
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test -d /Applications/Xcode_26.6.0.app/Contents/Developer
+          DEVELOPER_DIR=/Applications/Xcode_26.6.0.app/Contents/Developer xcodebuild -version
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/BrcmPatchRAM
+          ref: eea28464a08d92789e1d7d691a259b9f1816d489
+          path: BrcmPatchRAM
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          ref: 3f750085caa17ec3a7880f11c11bf4f48cd6a164
+          path: BrcmPatchRAM/MacKernelSDK
+      - name: Verify and stage isolated candidate
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '600b20963cb21e5417f44f0e28dabb76e6b0c98a797853737306a34cdc6cce66' 'hkbt19/BlueToolFixup.hkbt19.cpp' | shasum -a 256 -c -
+          cp hkbt19/BlueToolFixup.hkbt19.cpp BrcmPatchRAM/BrcmPatchRAM/BlueToolFixup.cpp
+          ! grep -q 'cs_validate_page' BrcmPatchRAM/BrcmPatchRAM/BlueToolFixup.cpp
+      - name: Bootstrap and compile
+        working-directory: BrcmPatchRAM
+        env:
+          PROJECT_TYPE: KEXT
+          JOB_TYPE: BUILD
+        run: |
+          set -euo pipefail
+          set +u
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/cdf168d7f0fa69e3b8fec108e76dd91885938c14/ci-bootstrap.sh) && eval "$src"
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/05001c3997eb2d7f342ebf006068702732710e37/Lilu/Scripts/bootstrap.sh) && eval "$src"
+          set -u
+          xcodebuild -jobs 1 -target Package -configuration Release
+      - name: Package candidate for audit
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find BrcmPatchRAM/build -type f -name '*.zip' -exec cp {} dist/ \;
+          printf '%s\n' 'HKBT19 COMPILE ONLY: DO NOT INSTALL. Async ABI, lifecycle and hardware validation pending.' > dist/NOT_FOR_INSTALL.txt
+          (cd dist && shasum -a 256 *.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HKBT19-USB-HEADER-CANDIDATE-NOT-FOR-INSTALL
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
