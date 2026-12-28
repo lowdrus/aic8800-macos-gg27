@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - name: Verify native Intel build environment
@@ -16,7 +16,8 @@ jobs:
           set -euo pipefail
           uname -m
           test "$(uname -m)" = x86_64
-          xcodebuild -version
+          test -d /Applications/Xcode_26.6.0.app/Contents/Developer
+          DEVELOPER_DIR=/Applications/Xcode_26.6.0.app/Contents/Developer xcodebuild -version
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
