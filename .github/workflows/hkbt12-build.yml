@@ -1,4 +1,4 @@
-name: HKBT12 isolated Bluetooth transport build (NOT FOR INSTALL)
+name: HKBT12B isolated Bluetooth transport build (NOT FOR INSTALL)
 on:
   push:
     branches: [bt-gg27-hkbt12-telemetry]
@@ -33,7 +33,7 @@ jobs:
         working-directory: BrcmPatchRAM
         run: |
           set -euo pipefail
-          printf '%s  %s\n' 'd55ea68e664e798741d3d2761ddb300395fccfc1e25243a0eea3805c33011a3e' '../hkbt12/BlueToolFixup-hkbt12-telemetry.patch' | shasum -a 256 -c -
+          printf '%s  %s\n' '271e7f80b014188d99f7dc38d3c52d95ab307fda7cb9f0eb18c1504fdd1949fa' '../hkbt12/BlueToolFixup-hkbt12-telemetry.patch' | shasum -a 256 -c -
           git apply --check ../hkbt12/BlueToolFixup-hkbt12-telemetry.patch
           git apply --verbose ../hkbt12/BlueToolFixup-hkbt12-telemetry.patch
       - name: Bootstrap and compile
@@ -58,7 +58,7 @@ jobs:
           (cd dist && shasum -a 256 *.zip > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: HKBT12-TELEMETRY-CANDIDATE-NOT-FOR-INSTALL
+          name: HKBT12B-TELEMETRY-CANDIDATE-NOT-FOR-INSTALL
           path: dist/
           if-no-files-found: error
           retention-days: 14
