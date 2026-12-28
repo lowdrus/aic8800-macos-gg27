@@ -257,7 +257,7 @@
 +        hkbt12Mark(hkbt12Flags,HKBT12_HOOK);
 +        if (pathResult==0) {
 +            hkbt12Mark(hkbt12Flags,HKBT12_PATH_OK);
-+            const char *name=strrchr(path,'/');
++            const char *name=nullptr; for (size_t i=0; i<sizeof(path) && path[i]; ++i) if (path[i]=='/') name=path+i;
 +            if (name && strcmp(name+1,"bluetoothd")==0) {
 +                hkbt12Mark(hkbt12Flags,HKBT12_BASENAME);
 +                if (strcmp(path,"/usr/sbin/bluetoothd")==0)
