@@ -8,9 +8,15 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
+      - name: Verify native Intel build environment
+        run: |
+          set -euo pipefail
+          uname -m
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
