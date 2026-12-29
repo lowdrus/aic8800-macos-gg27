@@ -9,7 +9,6 @@
 #include <IOKit/IOBufferMemoryDescriptor.h>
 #include <kern/task.h>
 #include <sys/types.h>
-extern "C" int copyin(user_addr_t, void *, vm_size_t);
 #include <libkern/c++/OSNumber.h>
 #include <kern/thread_call.h>
 #include <kern/clock.h>
