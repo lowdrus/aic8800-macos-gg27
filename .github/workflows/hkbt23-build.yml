@@ -31,7 +31,7 @@ jobs:
       - name: Verify and stage isolated candidate
         run: |
           set -euo pipefail
-          printf '%s  %s\n' '0716c05b77dc96e71f4799ffe4c0efb79ef8195c009f732880fcaaf64fa97d80' 'hkbt23/BlueToolFixup.hkbt23.cpp' | shasum -a 256 -c -
+          printf '%s  %s\n' '15329a09b644ee3862cb8a62107f1e0d18df54780e3a24566f5cbdde2c7f295c' 'hkbt23/BlueToolFixup.hkbt23.cpp' | shasum -a 256 -c -
           cp hkbt23/BlueToolFixup.hkbt23.cpp BrcmPatchRAM/BrcmPatchRAM/BlueToolFixup.cpp
           ! grep -q 'cs_validate_page' BrcmPatchRAM/BrcmPatchRAM/BlueToolFixup.cpp
       - name: Bootstrap and compile
